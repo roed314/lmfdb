@@ -208,6 +208,18 @@ class WebGaloisGroup:
         else:
             return f"1/{self._data['malle_ainv']}"
 
+    @staticmethod
+    def _display_wang_b(b_wang, b_malle, b_turkelli, status):
+        """
+        Display Wang's b-constant.  When it is not known, show the range given by b_M <= b_W <= b_T (both inequalities are strict if status is 3).
+        """
+        if b_wang is None and b_malle is not None and b_turkelli is not None:
+            rel = "<" if status == 3 else r"\leq"
+            return fr"not determined (${b_malle} {rel} b_W {rel} {b_turkelli}$)"
+        return "not computed" if b_wang is None else f"${b_wang}$"
+
+    # Conjectured b-constants when ordering by absolute discriminant:
+    
     @lazy_attribute
     def malle_b(self):
         return self._data["malle_b"]
@@ -220,6 +232,40 @@ class WebGaloisGroup:
     def malle_wang_b(self):
         return self._data.get("malle_wang_b", "not computed")
 
+    
+    # Conjectured b-constants when ordering by the product of ramified primes:
+
+    @lazy_attribute
+    def _prp_data(self):
+        """
+        The b-constants for the product of ramified primes ordering depend only on the abstract group, so they are stored in gps_groups.
+        """
+        cols = ["malle_b_prp", "malle_turkelli_b_prp", "malle_wang_b_prp", "malle_b_status_prp", "number_divisions"]
+        cols = [col for col in cols if col in db.gps_groups.search_cols]
+        return db.gps_groups.lookup(self.abstract_label(), projection=cols) or {}
+
+    @lazy_attribute
+    def _malle_b_prp(self):
+        b = self._prp_data.get("malle_b_prp")
+        if b is None and self._prp_data.get("number_divisions") is not None:
+            # Every non-identity element has index 1 in this ordering, so b_M is the number of non-trivial divisions
+            b = self._prp_data["number_divisions"] - 1
+        return b
+
+    @lazy_attribute
+    def malle_b_prp(self):
+        return self._display_b(self._malle_b_prp)
+
+    @lazy_attribute
+    def malle_turkelli_b_prp(self):
+        return self._display_b(self._prp_data.get("malle_turkelli_b_prp"))
+
+    @lazy_attribute
+    def malle_wang_b_prp(self):
+        data = self._prp_data
+        return self._display_wang_b(data.get("malle_wang_b_prp"), self._malle_b_prp, data.get("malle_turkelli_b_prp"), data.get("malle_b_status_prp"))
+
+    
     def malle_c(self, show_c_equals=False):
         if self.label in mallec_pretty:
             s = fr'{mallec_pretty[self.label]}\approx {self._data.get("malle_c")}$'
