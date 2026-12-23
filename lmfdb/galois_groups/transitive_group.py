@@ -218,7 +218,7 @@ class WebGaloisGroup:
             return fr"not determined (${b_malle} {rel} b_W {rel} {b_turkelli}$)"
         return "not computed" if b_wang is None else f"${b_wang}$"
 
-    # Conjectured b-constants when ordering by absolute discriminant:
+    # Conjectured b-constants in Malle's conjecture when ordering by absolute discriminant:
     
     @lazy_attribute
     def malle_b(self):
@@ -226,23 +226,25 @@ class WebGaloisGroup:
 
     @lazy_attribute
     def malle_turkelli_b(self):
-        return self._data.get("malle_turkelli_b", "not computed")
+        if self._data.get("malle_turkelli_b") is not None:
+            return f"${self._data['malle_turkelli_b']}$"
+        return "not computed"
 
     @lazy_attribute
     def malle_wang_b(self):
         data = self._data
         return self._display_wang_b(data.get("malle_wang_b"), data.get("malle_b"), data.get("malle_turkelli_b"), data.get("malle_b_status"))
 
-    # Conjectured b-constants when ordering by the product of ramified primes:
+    # Conjectured b-constants in Malle's conjecture when ordering by the product of ramified primes:
 
     @lazy_attribute
     def _prp_data(self):
         """
-        The b-constants for the product of ramified primes ordering depend only on the abstract group, so they are stored in gps_groups.
+        Fetch the data for the b-constants for the product of ramified primes ordering in Malle's conjecture.
+        These depend only on the abstract group, so they are stored in the gps_groups table.
         """
-        cols = ["malle_b_prp", "malle_turkelli_b_prp", "malle_wang_b_prp", "malle_b_status_prp", "number_divisions"]
-        cols = [col for col in cols if col in db.gps_groups.search_cols]
-        return db.gps_groups.lookup(self.abstract_label(), projection=cols) or {}
+        cols = ["number_divisions", "malle_turkelli_b_prp", "malle_wang_b_prp", "malle_b_status_prp"]
+        return db.gps_groups.lookup(self.abstract_label(), projection=cols)
 
     @lazy_attribute
     def malle_b_prp(self):
@@ -251,7 +253,9 @@ class WebGaloisGroup:
 
     @lazy_attribute
     def malle_turkelli_b_prp(self):
-        return self._prp_data.get("malle_turkelli_b_prp", "not computed")
+        if self._prp_data.get("malle_turkelli_b_prp") is not None:
+            return f"${self._prp_data['malle_turkelli_b_prp']}$"
+        return "not computed"
 
     @lazy_attribute
     def malle_wang_b_prp(self):
