@@ -230,9 +230,9 @@ class WebGaloisGroup:
 
     @lazy_attribute
     def malle_wang_b(self):
-        return self._data.get("malle_wang_b", "not computed")
+        data = self._data
+        return self._display_wang_b(data.get("malle_wang_b"), data.get("malle_b"), data.get("malle_turkelli_b"), data.get("malle_b_status"))
 
-    
     # Conjectured b-constants when ordering by the product of ramified primes:
 
     @lazy_attribute
@@ -245,25 +245,18 @@ class WebGaloisGroup:
         return db.gps_groups.lookup(self.abstract_label(), projection=cols) or {}
 
     @lazy_attribute
-    def _malle_b_prp(self):
-        b = self._prp_data.get("malle_b_prp")
-        if b is None and self._prp_data.get("number_divisions") is not None:
-            # Every non-identity element has index 1 in this ordering, so b_M is the number of non-trivial divisions
-            b = self._prp_data["number_divisions"] - 1
-        return b
-
-    @lazy_attribute
     def malle_b_prp(self):
-        return self._display_b(self._malle_b_prp)
+        # Every non-identity element has index 1 in this ordering, so b_M for prp ordering is just the number of non-trivial divisions
+        return self._prp_data.get("number_divisions") - 1
 
     @lazy_attribute
     def malle_turkelli_b_prp(self):
-        return self._display_b(self._prp_data.get("malle_turkelli_b_prp"))
+        return self._prp_data.get("malle_turkelli_b_prp", "not computed")
 
     @lazy_attribute
     def malle_wang_b_prp(self):
         data = self._prp_data
-        return self._display_wang_b(data.get("malle_wang_b_prp"), self._malle_b_prp, data.get("malle_turkelli_b_prp"), data.get("malle_b_status_prp"))
+        return self._display_wang_b(data.get("malle_wang_b_prp"), self.malle_b_prp, data.get("malle_turkelli_b_prp"), data.get("malle_b_status_prp"))
 
     
     def malle_c(self, show_c_equals=False):
