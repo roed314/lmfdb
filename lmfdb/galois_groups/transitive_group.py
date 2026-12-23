@@ -208,18 +208,61 @@ class WebGaloisGroup:
         else:
             return f"1/{self._data['malle_ainv']}"
 
+    @staticmethod
+    def _display_wang_b(b_wang, b_malle, b_turkelli, status):
+        """
+        Display Wang's b-constant.  When it is not known, show the range given by b_M <= b_W <= b_T (both inequalities are strict if status is 3).
+        """
+        if b_wang is None and b_malle is not None and b_turkelli is not None:
+            rel = "<" if status == 3 else r"\leq"
+            return fr"not determined (${b_malle} {rel} b_W {rel} {b_turkelli}$)"
+        return "not computed" if b_wang is None else f"${b_wang}$"
+
+    # Conjectured b-constants in Malle's conjecture when ordering by absolute discriminant:
+    
     @lazy_attribute
     def malle_b(self):
         return self._data["malle_b"]
 
     @lazy_attribute
     def malle_turkelli_b(self):
-        return self._data.get("malle_turkelli_b", "not computed")
+        if self._data.get("malle_turkelli_b") is not None:
+            return f"${self._data['malle_turkelli_b']}$"
+        return "not computed"
 
     @lazy_attribute
     def malle_wang_b(self):
-        return self._data.get("malle_wang_b", "not computed")
+        data = self._data
+        return self._display_wang_b(data.get("malle_wang_b"), data.get("malle_b"), data.get("malle_turkelli_b"), data.get("malle_b_status"))
 
+    # Conjectured b-constants in Malle's conjecture when ordering by the product of ramified primes:
+
+    @lazy_attribute
+    def _prp_data(self):
+        """
+        Fetch the data for the b-constants for the product of ramified primes ordering in Malle's conjecture.
+        These depend only on the abstract group, so they are stored in the gps_groups table.
+        """
+        cols = ["number_divisions", "malle_turkelli_b_prp", "malle_wang_b_prp", "malle_b_status_prp"]
+        return db.gps_groups.lookup(self.abstract_label(), projection=cols)
+
+    @lazy_attribute
+    def malle_b_prp(self):
+        # Every non-identity element has index 1 in this ordering, so b_M for prp ordering is just the number of non-trivial divisions
+        return self._prp_data.get("number_divisions") - 1
+
+    @lazy_attribute
+    def malle_turkelli_b_prp(self):
+        if self._prp_data.get("malle_turkelli_b_prp") is not None:
+            return f"${self._prp_data['malle_turkelli_b_prp']}$"
+        return "not computed"
+
+    @lazy_attribute
+    def malle_wang_b_prp(self):
+        data = self._prp_data
+        return self._display_wang_b(data.get("malle_wang_b_prp"), self.malle_b_prp, data.get("malle_turkelli_b_prp"), data.get("malle_b_status_prp"))
+
+    
     def malle_c(self, show_c_equals=False):
         if self.label in mallec_pretty:
             s = fr'{mallec_pretty[self.label]}\approx {self._data.get("malle_c")}$'
